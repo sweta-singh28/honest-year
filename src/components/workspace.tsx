@@ -1,8 +1,11 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { useYear } from "@/state/year-context";
+import type { YearState } from "@/state/year-state";
 import { AskStep } from "./ask-step";
+import { EmptyYear } from "./empty-year";
 import { EvidenceStep } from "./evidence-step";
 import { ImportStep } from "./import-step";
 import { InsightsStep } from "./insights-step";
@@ -17,24 +20,25 @@ interface Step {
   id: StepId;
   label: string;
   Component: ComponentType<StepProps>;
+  isDone: (state: YearState) => boolean;
 }
 
 type StepId = "import" | "evidence" | "insights" | "ask" | "plan" | "story";
 
 const STEPS: Step[] = [
-  { id: "import", label: "Add your year", Component: ImportStep },
-  { id: "evidence", label: "Evidence", Component: EvidenceStep },
-  { id: "insights", label: "Insights", Component: InsightsStep },
-  { id: "ask", label: "Ask", Component: AskStep },
-  { id: "plan", label: "Plan", Component: PlanStep },
-  { id: "story", label: "Story", Component: StoryStep },
+  { id: "import", label: "Add your year", Component: ImportStep, isDone: (state) => state.entries.length > 0 },
+  { id: "evidence", label: "Evidence", Component: EvidenceStep, isDone: (state) => state.analysis !== null },
+  { id: "insights", label: "Insights", Component: InsightsStep, isDone: (state) => state.analysis !== null },
+  { id: "ask", label: "Ask", Component: AskStep, isDone: (state) => state.turns.length > 0 },
+  { id: "plan", label: "Plan", Component: PlanStep, isDone: (state) => state.plan !== null },
+  { id: "story", label: "Story", Component: StoryStep, isDone: (state) => state.story !== null },
 ];
 
 export function Workspace() {
   const { state, dispatch } = useYear();
   const [current, setCurrent] = useState<StepId>("import");
   const hasEntries = state.entries.length > 0;
-  const { Component } = STEPS.find((step) => step.id === current) ?? STEPS[0];
+  const { Component, label } = STEPS.find((step) => step.id === current) ?? STEPS[0];
 
   const goTo = (step: StepId) => {
     setCurrent(step);
@@ -53,30 +57,33 @@ export function Workspace() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:bg-surface focus:p-3">
         Skip to content
       </a>
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-3 px-4 pt-6">
+      <header className="bg-hero text-on-hero">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-3 px-4 pt-8">
           <div>
-            <h1 className="text-2xl font-extrabold">Honest Year</h1>
-            <p className="text-muted">Your year in review, with the evidence attached.</p>
+            <h1 className="text-4xl font-extrabold tracking-tight">Honest Year</h1>
+            <p className="mt-1 text-lg text-hero-muted">Your year in review, with the evidence attached.</p>
           </div>
           {hasEntries && (
-            <button type="button" onClick={clearEverything} className="min-h-11 text-sm text-danger underline">
+            <button type="button" onClick={clearEverything} className="min-h-11 text-sm underline underline-offset-4 hover:no-underline">
               Clear everything
             </button>
           )}
         </div>
-        <nav aria-label="Steps" className="mx-auto mt-4 max-w-5xl overflow-x-auto px-4">
+        <nav aria-label="Steps" className="mx-auto mt-6 max-w-5xl overflow-x-auto px-4 pb-4">
           <ol className="flex gap-1">
             {STEPS.map((step, index) => (
               <li key={step.id}>
                 <button
                   type="button"
                   aria-current={step.id === current ? "step" : undefined}
-                  disabled={!hasEntries && step.id !== "import"}
                   onClick={() => goTo(step.id)}
-                  className="min-h-11 whitespace-nowrap border-b-4 border-transparent px-3 py-2 font-semibold text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-[current=step]:border-accent aria-[current=step]:text-ink"
+                  className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full py-1.5 pl-2 pr-4 font-semibold text-hero-muted hover:bg-white/10 hover:text-on-hero aria-[current=step]:bg-on-hero aria-[current=step]:text-hero"
                 >
-                  {index + 1}. {step.label}
+                  <span aria-hidden className="grid size-7 place-items-center rounded-full border border-current text-sm tabular-nums">
+                    {step.isDone(state) ? <Check className="size-4" /> : index + 1}
+                  </span>
+                  {step.label}
+                  {step.isDone(state) && <span className="sr-only"> (done)</span>}
                 </button>
               </li>
             ))}
@@ -84,7 +91,11 @@ export function Workspace() {
         </nav>
       </header>
       <main id="main" className="mx-auto max-w-5xl px-4 py-8">
-        <Component goTo={goTo} />
+        {hasEntries || current === "import" ? (
+          <Component goTo={goTo} />
+        ) : (
+          <EmptyYear goTo={goTo} stepLabel={label} />
+        )}
       </main>
     </>
   );

@@ -19,7 +19,7 @@ export function Button({ variant = "primary", isBusy = false, disabled, children
       type="button"
       {...props}
       disabled={disabled || isBusy}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_STYLES[variant]}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${BUTTON_STYLES[variant]}`}
     >
       {isBusy && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
       {children}
@@ -30,10 +30,10 @@ export function Button({ variant = "primary", isBusy = false, disabled, children
 export function SectionIntro({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mb-6 max-w-2xl">
-      <h2 id="step-title" tabIndex={-1} className="text-3xl font-bold outline-none">
+      <h2 id="step-title" tabIndex={-1} className="text-3xl font-bold tracking-tight outline-none sm:text-4xl">
         {title}
       </h2>
-      <p className="mt-2 text-muted">{children}</p>
+      <p className="mt-3 text-lg text-muted">{children}</p>
     </div>
   );
 }

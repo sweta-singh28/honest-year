@@ -1,15 +1,15 @@
 "use client";
 
-import { FileUp } from "lucide-react";
+import { FileUp, Sparkles } from "lucide-react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { assignIds, parseFile, SUPPORTED_EXTENSIONS } from "@/lib/parse";
-import type { Entry, Profile } from "@/lib/types";
+import { SUPPORTED_EXTENSIONS } from "@/lib/parse";
+import type { Profile } from "@/lib/types";
+import { useImport } from "@/state/use-import";
 import { useYear } from "@/state/year-context";
 import { Button, ErrorMessage, Notice, SectionIntro } from "./ui";
 import type { StepProps } from "./workspace";
 
 const MAX_FILE_BYTES = 2_000_000;
-const SAMPLE_FILES = ["journal-2026.md", "calendar-2026.ics", "expenses-2026.csv", "project-log-2026.md"];
 
 const PASTE_TYPES = [
   { fileName: "Pasted journal.txt", label: "Journal or notes" },
@@ -17,36 +17,11 @@ const PASTE_TYPES = [
   { fileName: "Pasted table.csv", label: "CSV with a header row" },
 ] as const;
 
-interface TextFile {
-  name: string;
-  content: string;
-}
-
-async function fetchSample(name: string): Promise<TextFile> {
-  const response = await fetch(`/sample/${name}`);
-  if (!response.ok) throw new Error("The sample year couldn't be loaded. Please try again.");
-  return { name, content: await response.text() };
-}
-
 export function ImportStep({ goTo }: StepProps) {
   const { state, dispatch } = useYear();
-  const [messages, setMessages] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { addFiles, loadSample, messages, error, setError } = useImport();
   const [pasted, setPasted] = useState("");
   const [pasteType, setPasteType] = useState<string>(PASTE_TYPES[0].fileName);
-
-  const addFiles = (files: TextFile[]) => {
-    const added: Entry[] = [];
-    const notes: string[] = [];
-    for (const { name, content } of files) {
-      const { entries, warnings } = parseFile(name, content);
-      added.push(...assignIds(entries, name, [...state.entries, ...added]));
-      notes.push(`${name}: ${entries.length} entries found.`, ...warnings);
-    }
-    if (added.length > 0) dispatch({ type: "entriesAdded", entries: added });
-    setMessages(notes);
-    setError(added.length > 0 ? null : "No entries found. Check that the file isn't empty and try again.");
-  };
 
   const handleUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
@@ -66,14 +41,6 @@ export function ImportStep({ goTo }: StepProps) {
     setPasted("");
   };
 
-  const loadSample = async () => {
-    try {
-      addFiles(await Promise.all(SAMPLE_FILES.map(fetchSample)));
-    } catch (failure) {
-      setError((failure as Error).message);
-    }
-  };
-
   const updateProfile = (profile: Partial<Profile>) => dispatch({ type: "profileChanged", profile });
 
   return (
@@ -83,11 +50,22 @@ export function ImportStep({ goTo }: StepProps) {
         retrospectives. Files are read in your browser. Nothing goes to the AI until you ask for insights.
       </SectionIntro>
 
+      <div className="card mb-5 flex flex-wrap items-center justify-between gap-4 bg-highlight">
+        <div className="max-w-xl">
+          <h3 className="text-xl font-bold">See it work in one click</h3>
+          <p className="mt-1 text-muted">Load the fictional 2026 of Asha, a product designer in Pune.</p>
+        </div>
+        <Button onClick={loadSample}>
+          <Sparkles aria-hidden className="size-4" />
+          Load sample year
+        </Button>
+      </div>
+
       <div className="grid gap-5 md:grid-cols-2">
         <div className="card">
           <h3 className="text-xl font-bold">Upload files</h3>
           <p className="mb-4 mt-1 text-muted">Accepts {SUPPORTED_EXTENSIONS.join(", ")}, up to 2 MB each.</p>
-          <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-muted p-4 text-center font-semibold focus-within:border-accent hover:bg-sunken">
+          <label className="flex min-h-52 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-muted p-4 text-center font-semibold focus-within:border-accent hover:bg-sunken">
             <FileUp aria-hidden className="size-6" />
             Choose files
             <input
@@ -98,12 +76,6 @@ export function ImportStep({ goTo }: StepProps) {
               className="sr-only"
             />
           </label>
-          <div className="mt-5 border-t border-line pt-4">
-            <p className="mb-3">Just looking? Try the fictional 2026 of Asha, a product designer in Pune.</p>
-            <Button variant="secondary" onClick={loadSample}>
-              Load sample year
-            </Button>
-          </div>
         </div>
 
         <form className="card" onSubmit={handlePaste}>

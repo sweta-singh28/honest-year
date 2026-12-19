@@ -1,5 +1,6 @@
 "use client";
 
+import { EyeOff, Milestone, Repeat, type LucideIcon } from "lucide-react";
 import type { Analysis, Insight } from "@/lib/types";
 import { useAiEntries } from "@/state/use-ai-entries";
 import { useRequest } from "@/state/use-request";
@@ -8,10 +9,10 @@ import { InsightCard } from "./insight-card";
 import { Button, ErrorMessage, Notice, Progress, SectionIntro } from "./ui";
 import type { StepProps } from "./workspace";
 
-const GROUPS: { kind: Insight["kind"]; title: string }[] = [
-  { kind: "turning_point", title: "Turning points" },
-  { kind: "pattern", title: "Patterns" },
-  { kind: "blind_spot", title: "Blind spots" },
+const GROUPS: { kind: Insight["kind"]; title: string; meaning: string; Icon: LucideIcon }[] = [
+  { kind: "turning_point", title: "Turning points", meaning: "Moments after which the year looked different", Icon: Milestone },
+  { kind: "pattern", title: "Patterns", meaning: "What kept repeating", Icon: Repeat },
+  { kind: "blind_spot", title: "Blind spots", meaning: "What you may not have noticed", Icon: EyeOff },
 ];
 
 export function InsightsStep({ goTo }: StepProps) {
@@ -48,13 +49,23 @@ export function InsightsStep({ goTo }: StepProps) {
 
       {analysis && (
         <>
-          <p className="my-8 max-w-3xl font-display text-2xl font-semibold text-balance">{analysis.headline}</p>
-          {GROUPS.map(({ kind, title }) => {
+          <p className="my-8 rounded-2xl bg-highlight p-6 font-display text-2xl font-semibold text-balance sm:p-8 sm:text-3xl">
+            {analysis.headline}
+          </p>
+          {GROUPS.map(({ kind, title, meaning, Icon }) => {
             const insights = analysis.insights.filter((insight) => insight.kind === kind);
             if (insights.length === 0) return null;
             return (
               <section key={kind} className="mb-8">
-                <h3 className="mb-3 text-xl font-bold">{title}</h3>
+                <div className="mb-4 flex items-center gap-3">
+                  <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+                    <Icon className="size-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-2xl font-bold">{title}</h3>
+                    <p className="text-muted">{meaning}</p>
+                  </div>
+                </div>
                 <div className="grid gap-4">
                   {insights.map((insight) => (
                     <InsightCard key={insight.id} insight={insight} />
