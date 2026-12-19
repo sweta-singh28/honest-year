@@ -55,7 +55,7 @@ export const replies = {
       z.object({
         kind: z.enum(INSIGHT_KINDS),
         title: z.string().describe("The finding itself, under 14 words"),
-        explanation: z.string().describe("2 to 4 sentences linking the cited records"),
+        explanation: z.string().describe("2 to 4 sentences on what happened and when, naming months or events and never record IDs"),
         evidenceIds: ids,
         confidence,
         wouldChange: z.string().describe("What extra record would overturn this finding"),

@@ -129,7 +129,7 @@ function GoalCard({ goal }: { goal: Goal }) {
     { term: "First step", detail: goal.firstStep },
     { term: "You'll know it's working when", detail: goal.measure },
     { term: "What could get in the way", detail: goal.risk },
-    { term: "Comes from", detail: sources.map((insight) => insight.title).join("; ") || "No single insight" },
+    { term: "Comes from", detail: sources.map((insight) => insight.title.replace(/\.$/, "")).join("; ") || "No single insight" },
   ];
 
   return (
