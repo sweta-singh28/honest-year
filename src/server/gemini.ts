@@ -2,10 +2,11 @@ import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
 import { PublicError } from "./errors";
 
-const DEFAULT_MODEL = "gemini-3.8-flash";
-const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
-/** Two attempts must fit inside the routes' 60-second limit. */
-const ATTEMPT_TIMEOUT_MS = 28_000;
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash";
+/** Three attempts and two pauses must fit inside the routes' 60-second limit. */
+const ATTEMPT_TIMEOUT_MS = 18_000;
+const PAUSE_BETWEEN_ATTEMPTS_MS = 1_000;
 
 export interface PromptParts {
   system: string;
@@ -46,15 +47,14 @@ async function attempt<T>(model: string, parts: PromptParts, schema: z.ZodType<T
 
 /**
  * Asks Gemini for JSON that matches the schema. If the main model is busy, slow or
- * returns something unusable, the lighter fallback model gets one try.
+ * returns something unusable, it gets a second try, then the fallback model gets one.
  */
 export async function generateStructured<T>(parts: PromptParts, schema: z.ZodType<T>): Promise<T> {
-  const models = [
-    process.env.GEMINI_MODEL || DEFAULT_MODEL,
-    process.env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL,
-  ];
+  const mainModel = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL;
 
-  for (const model of models) {
+  for (const [index, model] of [mainModel, mainModel, fallbackModel].entries()) {
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, PAUSE_BETWEEN_ATTEMPTS_MS));
     try {
       return await attempt(model, parts, schema);
     } catch (error) {

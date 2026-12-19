@@ -65,7 +65,7 @@ insights, answers, plan, story        <-   check citations, rate    <-
 - **Code checks the AI.** Citations to entries that don't exist are removed, and an insight left with none is dropped. The evidence rating is the weaker of Gemini's confidence and a rule based on how many entries, of how many types, support it.
 - **Code does the sums.** Monthly totals are calculated before the prompt is written, so Gemini explains numbers and never adds them up.
 - **Privacy doesn't depend on the prompt.** Private entries are never sent to the story writer, and the server rejects a story request that contains one. The story writer also never sees the wording of your insights, because that could hint at private entries. If your privacy choices change, the old story is hidden until you write it again.
-- **One failure stays small.** Each step makes its own request. If the main model fails, a lighter one gets a try, and earlier results stay on screen.
+- **One failure stays small.** Each step makes its own request. If the main model is busy, it is tried once more, then a second model takes over, and earlier results stay on screen.
 
 ### Security
 
